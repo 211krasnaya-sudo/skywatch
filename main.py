@@ -131,6 +131,7 @@ def main():
     print("Средняя скорость:", db.get_avg_speed())
     print("Самолёты со скоростью выше средней:", db.get_aeroplanes_with_higher_speed()[:5]) # первые 5
     print("Поиск 'ACA':", db.get_aeroplanes_with_keyword('ACA'))
+
     with db._connection().cursor() as cur:
         cur.execute("SELECT COUNT(*) FROM countries;")
         countries_count = cur.fetchone()[0]
