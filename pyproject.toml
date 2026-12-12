@@ -1,13 +1,16 @@
 [project]
 name = "skywatch"
 version = "0.1.0"
-description = ""
+description = "Курсовая работа: самолёты через OpenSky API"
 authors = [
     {name = "Ирина Коваленко",email = "kiris-83@mail.ru"}
 ]
 requires-python = ">=3.14"
 dependencies = [
+    "requests (>=2.34.2,<3.0.0)",
+    "psycopg2-binary (>=2.9.13,<3.0.0)"
 ]
+package-mode = false
 
 
 [build-system]
