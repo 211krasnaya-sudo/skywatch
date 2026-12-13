@@ -1,6 +1,5 @@
 from db_manager import DBManager
-# Если у тебя есть свой модуль для API, раскомментируй и используй его.
-# Сейчас я поставлю заглушки, чтобы код точно запустился и показал логику.
+
 
 def get_airplanes_from_api(country_name: str):
     """
@@ -8,7 +7,7 @@ def get_airplanes_from_api(country_name: str):
     В реальном проекте тут будет вызов requests.get к OpenSky.
     Возвращает список списков: [icao24, callsign, origin_country, time_position, ...]
     """
-    # Для теста сделаем, что у каждой страны по 3 самолёта
+
     base_data = [
         ["a11111", "TEST1", country_name, 1734000000, 1734000100, -120.0, 37.0, 10000.0, 250.0, 90.0, 0.0, False, "7000", False],
         ["b22222", "TEST2", country_name, 1734000200, 1734000300, -119.0, 38.0, 11000.0, 260.0, 85.0, 5.0, False, "7001", False],
