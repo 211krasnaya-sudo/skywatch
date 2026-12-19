@@ -1,55 +1,41 @@
 """Точка входа: загрузка данных из API в PostgreSQL и вывод аналитики."""
-import psycopg2
-
 from api_clients import NominatimClient, OpenSkyClient
-from config import DB_CONFIG
-from db import create_tables, load_data
+from db import create_tables, load_data, DBManager
 
 
-def print_analytics() -> None:
-    """Выполняет аналитические запросы и выводит результаты."""
-    with psycopg2.connect(**DB_CONFIG) as conn:
-        with conn.cursor() as cur:
-            cur.execute("""
-                SELECT c.name, COUNT(a.icao24) AS aeroplanes_count
-                FROM countries c
-                LEFT JOIN aeroplanes a ON a.country_id = c.id
-                GROUP BY c.name
-                ORDER BY aeroplanes_count DESC;
-            """)
-            print("Страны и число самолётов:", cur.fetchall())
-
-            cur.execute("SELECT ROUND(AVG(velocity)::numeric, 2) FROM aeroplanes;")
-            print("Средняя скорость (м/с):", cur.fetchone()[0])
-
-            cur.execute("""
-                SELECT callsign, icao24, ROUND(velocity::numeric, 2)
-                FROM aeroplanes
-                WHERE velocity > (SELECT AVG(velocity) FROM aeroplanes)
-                LIMIT 5;
-            """)
-            print("Самолёты быстрее средней:", cur.fetchall())
-
-            cur.execute("""
-                SELECT callsign, icao24
-                FROM aeroplanes
-                WHERE callsign ILIKE 'ACA%';
-            """)
-            print("Поиск по 'ACA':", cur.fetchall())
-
-            cur.execute("SELECT COUNT(*) FROM countries;")
-            countries_count = cur.fetchone()[0]
-            cur.execute("SELECT COUNT(*) FROM aeroplanes;")
-            aeroplanes_count = cur.fetchone()[0]
-
-        print(f"\n[SUMMARY] Всего стран: {countries_count}, всего самолётов: {aeroplanes_count}")
+def print_table(rows: list[tuple], headers: tuple) -> None:
+    """Выводит строки в виде выровненной таблицы с заголовками."""
+    widths = [max(len(h), max((len(str(r[i])) for r in rows), default=0))
+              for i, h in enumerate(headers)]
+    line = " | ".join(h.ljust(w) for h, w in zip(headers, widths))
+    print(line)
+    print("-" * len(line))
+    for r in rows:
+        print(" | ".join(str(v).ljust(w) for v, w in zip(r, widths)))
 
 
 def main() -> None:
     create_tables()
     load_data(NominatimClient(), OpenSkyClient())
+
+    db = DBManager()
     print("\n--- АНАЛИТИКА ---")
-    print_analytics()
+
+    print_table(db.get_countries_and_aeroplanes_count(), ("Страна", "Самолётов"))
+
+    avg = db.get_avg_speed()
+    print(f"\nСредняя скорость: {avg:.2f} м/с" if avg else "\nСредняя скорость: нет данных")
+
+    fast = db.get_aeroplanes_with_higher_speed()
+    print(f"\nСамолёты быстрее средней ({len(fast)} шт., первые 5):")
+    print_table(fast[:5], ("Позывной", "icao24", "Скорость, м/с"))
+
+    keyword = "ACA"
+    found = db.get_aeroplanes_with_keyword(keyword)
+    print(f"\nПоиск по '{keyword}' ({len(found)} шт., первые 10):")
+    print_table(found[:10], ("Позывной", "icao24", "Скорость, м/с"))
+
+    db.close()
 
 
 if __name__ == "__main__":

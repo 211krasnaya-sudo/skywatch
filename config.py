@@ -1,12 +1,16 @@
 """Конфигурация проекта: параметры подключения к БД и API."""
 import os
 
+from dotenv import load_dotenv
+
+load_dotenv()  # читает файл .env из корня проекта, если он есть
+
 DB_CONFIG = {
     "host": os.getenv("DB_HOST", "localhost"),
     "port": int(os.getenv("DB_PORT", 5432)),
     "dbname": os.getenv("DB_NAME", "skywatch"),
     "user": os.getenv("DB_USER", "postgres"),
-    "password": os.getenv("DB_PASSWORD", "postgres"),
+    "password": os.getenv("DB_PASSWORD", ""),
 }
 
 COUNTRIES = ["Russia", "Germany", "France", "Spain", "Italy", "Brazil",

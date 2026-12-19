@@ -91,3 +91,68 @@ def load_data(nominatim_client, opensky_client) -> None:
                     continue
                 finally:
                     time.sleep(1)  # пауза
+
+
+class DBManager:
+    """Класс для подключения к БД PostgreSQL и выполнения аналитических запросов."""
+
+    def __init__(self) -> None:
+        self._conn = None
+
+    def _connection(self):
+        """Возвращает активное соединение, при необходимости открывает новое."""
+        if self._conn is None or self._conn.closed:
+            self._conn = psycopg2.connect(**DB_CONFIG)
+        return self._conn
+
+    def get_countries_and_aeroplanes_count(self) -> list[tuple]:
+        """Список стран и количество самолётов в их воздушных пространствах."""
+        with self._connection().cursor() as cur:
+            cur.execute("""
+                SELECT c.name, COUNT(a.icao24)
+                FROM countries c
+                LEFT JOIN aeroplanes a ON a.country_id = c.id
+                GROUP BY c.name
+                ORDER BY COUNT(a.icao24) DESC;
+            """)
+            return cur.fetchall()
+
+    def get_all_aeroplanes(self) -> list[tuple]:
+        """Список всех воздушных судов."""
+        with self._connection().cursor() as cur:
+            cur.execute("""
+                SELECT icao24, callsign, origin_country, velocity, latitude, longitude
+                FROM aeroplanes;
+            """)
+            return cur.fetchall()
+
+    def get_avg_speed(self) -> float:
+        """Средняя скорость по самолётам."""
+        with self._connection().cursor() as cur:
+            cur.execute("SELECT AVG(velocity) FROM aeroplanes;")
+            return cur.fetchone()[0]
+
+    def get_aeroplanes_with_higher_speed(self) -> list[tuple]:
+        """Самолёты, у которых скорость выше средней."""
+        with self._connection().cursor() as cur:
+            cur.execute("""
+                SELECT callsign, icao24, velocity
+                FROM aeroplanes
+                WHERE velocity > (SELECT AVG(velocity) FROM aeroplanes);
+            """)
+            return cur.fetchall()
+
+    def get_aeroplanes_with_keyword(self, keyword: str) -> list[tuple]:
+        """Самолёты, в позывном которых содержится переданная подстрока."""
+        with self._connection().cursor() as cur:
+            cur.execute("""
+                SELECT callsign, icao24, velocity
+                FROM aeroplanes
+                WHERE callsign ILIKE %s;
+            """, (f"%{keyword}%",))
+            return cur.fetchall()
+
+    def close(self) -> None:
+        """Закрывает соединение с БД."""
+        if self._conn and not self._conn.closed:
+            self._conn.close()
