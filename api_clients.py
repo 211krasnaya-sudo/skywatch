@@ -52,7 +52,7 @@ class OpenSkyClient:
         for s in states:
             result.append({
                 "icao24": s[0],
-                "callsign": (s[1] or "").strip(),
+                "callsign": (s[1] or "").strip() or None,
                 "origin_country": s[2],
                 "longitude": s[5],
                 "latitude": s[6],
